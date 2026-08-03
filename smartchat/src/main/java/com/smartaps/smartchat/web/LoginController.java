@@ -30,7 +30,7 @@ public class LoginController {
         // Vérification via le Tier 2 (UserDetailsServiceImpl)
         Authentication auth = authenticationManager.authenticate(creds);
 
-        // Génération du jeton JWT "Fort Knox"
+        // Génération du jeton JWT
         String jwts = jwtService.getToken(auth.getName());
 
         // Envoi du jeton dans le header de réponse

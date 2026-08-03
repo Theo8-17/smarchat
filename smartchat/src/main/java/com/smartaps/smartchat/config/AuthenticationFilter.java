@@ -11,11 +11,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+
 import java.io.IOException;
 import java.util.Collections;
 
 @Component
 public class AuthenticationFilter extends OncePerRequestFilter {
+
     private final JwtService jwtService;
 
     public AuthenticationFilter(JwtService jwtService) {
@@ -23,19 +25,59 @@ public class AuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-            FilterChain filterChain) throws ServletException, IOException {
-        // Extraction du jeton JWT de l'en-tête [4/278]
-        String jws = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (jws != null) {
-            // Vérification et récupération de l'utilisateur [4/278]
-            String user = jwtService.getAuthUser(request);
-            // Si le jeton est valide, on authentifie l'utilisateur dans le contexte Spring
-            // [4/278]
-            Authentication authentication = new UsernamePasswordAuthenticationToken(user, null,
-                    Collections.emptyList());
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain)
+            throws ServletException, IOException {
+
+        String authorizationHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+
+        /*
+         * Aucun token :
+         * on laisse Spring Security décider si la route est publique ou protégée.
+         */
+        if (authorizationHeader == null
+                || !authorizationHeader.startsWith("Bearer ")) {
+
+            filterChain.doFilter(request, response);
+            return;
         }
+
+        try {
+            String user = jwtService.getAuthUser(request);
+
+            if (user != null
+                    && SecurityContextHolder.getContext().getAuthentication() == null) {
+
+                Authentication authentication = new UsernamePasswordAuthenticationToken(
+                        user,
+                        null,
+                        Collections.emptyList());
+
+                SecurityContextHolder.getContext()
+                        .setAuthentication(authentication);
+            }
+
+        } catch (Exception exception) {
+            /*
+             * Token invalide :
+             * on nettoie le contexte.
+             * Spring Security refusera ensuite la requête si la route est protégée.
+             */
+            SecurityContextHolder.clearContext();
+        }
+
         filterChain.doFilter(request, response);
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+
+        String path = request.getServletPath();
+
+        return path.startsWith("/api/messages/")
+                || path.equals("/login")
+                || path.equals("/api/auth/login");
     }
 }

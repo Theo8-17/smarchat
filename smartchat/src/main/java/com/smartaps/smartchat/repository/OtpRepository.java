@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface OtpRepository extends CrudRepository<Otp, Long> {
     // Pour vérifier un code valide non encore utilisé
-    Optional<Otp> findByCodeAndClientAndUtiliseFalse(String code, Client client);
+    Optional<Otp> findByClientAndCodeAndUtiliseFalse(Client client, String code);
 }

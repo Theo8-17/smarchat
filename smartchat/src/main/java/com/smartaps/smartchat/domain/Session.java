@@ -1,7 +1,10 @@
 package com.smartaps.smartchat.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -11,6 +14,9 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Table(name = "session", indexes = {
+        @Index(name = "idx_session_client_active", columnList = "id_client, active")
+})
 public class Session {
 
     @Id
@@ -28,11 +34,18 @@ public class Session {
     @Builder.Default
     private Boolean active = true;
 
-    @OneToOne
+    // --- CHAMPS POUR LE TRANSFERT INTERACTIF [Conversation] ---
+    // Ces champs permettent de stocker les infos étape par étape
+    private Double montantTemporaire;
+
+    private String destinataireTemporaire;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_client", nullable = false)
+    @JsonIgnore
     private Client client;
 
     @OneToMany(mappedBy = "session")
-    private List<Message> messages;
-
+    @Builder.Default
+    private List<Message> messages = new ArrayList<>();
 }

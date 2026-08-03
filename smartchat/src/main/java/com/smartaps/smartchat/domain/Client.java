@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.util.Date;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Getter
@@ -51,8 +52,10 @@ public class Client {
     @OneToMany(mappedBy = "client")
     private List<Otp> otps;
 
-    @OneToOne(mappedBy = "client")
-    private Session session;
+    @OneToMany(mappedBy = "client")
+    @JsonIgnore
+    @Builder.Default
+    private List<Session> sessions = new java.util.ArrayList<>();
 
     @ManyToMany
     @JoinTable(name = "client_campagne", joinColumns = @JoinColumn(name = "id_client"), inverseJoinColumns = @JoinColumn(name = "id_campaign"))
