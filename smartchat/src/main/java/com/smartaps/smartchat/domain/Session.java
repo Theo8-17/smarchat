@@ -34,6 +34,9 @@ public class Session {
     @Builder.Default
     private Boolean active = true;
 
+    @Builder.Default
+    private Boolean simulation = false;
+
     // --- CHAMPS POUR LE TRANSFERT INTERACTIF [Conversation] ---
     // Ces champs permettent de stocker les infos étape par étape
     private Double montantTemporaire;

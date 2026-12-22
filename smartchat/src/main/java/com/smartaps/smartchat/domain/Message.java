@@ -25,6 +25,10 @@ public class Message {
 
     private String canal;
 
+    @Column(unique = true, length = 34)
+    private String twilioSid;
+    private String telephoneExterne;
+
     @Temporal(TemporalType.TIMESTAMP)
     private Date dateEnvoi;
 

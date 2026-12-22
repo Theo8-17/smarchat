@@ -2,9 +2,18 @@ package com.smartaps.smartchat.service;
 
 import com.smartaps.smartchat.domain.Client;
 import org.springframework.stereotype.Service;
+import java.util.List;
 
 @Service
 public class CoreBankingService {
+    public record ClientBancaire(String coreBankingId, String prenom, String nom) {}
+
+    public List<ClientBancaire> listerClientsBancaires() {
+        return List.of(
+                new ClientBancaire("CB-DEMO-001", "Awa", "Koné"),
+                new ClientBancaire("CB-DEMO-002", "Moussa", "Traoré"),
+                new ClientBancaire("CB-DEMO-003", "Fatou", "Diallo"));
+    }
     // Simule l'appel à l'API bancaire pour fournir les soldes [2]
     public String recupererSolde(Client client) {
         // Ici on appellerait l'API réelle

@@ -1,5 +1,6 @@
 package com.smartaps.smartchat.service;
 
+import com.smartaps.smartchat.domain.Canal;
 import com.smartaps.smartchat.domain.Client;
 import com.smartaps.smartchat.domain.Session;
 import com.smartaps.smartchat.repository.ClientRepository;
@@ -34,17 +35,37 @@ public class MessageProcessingService {
         this.commandService = commandService;
     }
 
-    public void processIncomingMessage(String fromMobile, String rawBody) {
+    public record Resultat(String reponse, String codeSimulation) {}
+
+    public Resultat processIncomingMessage(
+            String fromMobile,
+            String rawBody,
+            Canal canal) {
+        return processIncomingMessage(fromMobile, rawBody, canal, null);
+    }
+
+    public Resultat processIncomingMessage(String fromMobile, String rawBody, Canal canal, String numeroTwilio) {
 
         String telephone = fromMobile == null ? "" : fromMobile.trim();
         String message = rawBody == null ? "" : rawBody.trim();
         String messageNormalise = message.toUpperCase();
 
-        Client client = clientRepository.findByTelephone(telephone)
-                .orElseThrow(() -> new RuntimeException(
-                        "Aucun client trouvé avec le numéro : " + telephone));
+        if (canal == null) {
+            canal = Canal.SIMULATION;
+        }
+        boolean simulation = canal == Canal.SIMULATION;
+        String codeSimulation = null;
 
-        Session session = sessionService.obtenirSession(client);
+        Client client = clientRepository.findByTelephone(telephone).orElse(null);
+
+        if (client == null) {
+            String reponse = "Votre numéro n'est pas reconnu par SmartChat Bank. "
+                    + "Veuillez contacter votre agence pour activer le service.";
+            notificationService.envoyerReponse(telephone, reponse, canal, numeroTwilio);
+            return new Resultat(reponse, null);
+        }
+
+        Session session = sessionService.obtenirSession(client, simulation);
 
         String etat = session.getEtatCourant();
         String response;
@@ -84,10 +105,13 @@ public class MessageProcessingService {
 
                     if (authService.verifierPin(client, message)) {
 
-                        String codeOtp = otpService.genererOTP(client);
+                        String codeOtp = otpService.genererOTP(client, simulation);
+                        if (simulation) codeSimulation = codeOtp;
 
-                        // À supprimer lorsque l'envoi SMS réel sera activé
-                        System.out.println("DEBUG OTP SOLDE : " + codeOtp);
+                        if (!simulation && !notificationService.envoyerCodeSecurite(telephone, codeOtp, canal, numeroTwilio)) {
+                            otpService.invaliderCodes(client);
+                            yield "Impossible d’envoyer le code de sécurité. Veuillez réessayer.";
+                        }
 
                         sessionService.changerEtat(
                                 session,
@@ -95,7 +119,7 @@ public class MessageProcessingService {
 
                         yield """
                                 PIN correct.
-                                Un code de sécurité vous a été envoyé par SMS.
+                                Un code de sécurité vous a été envoyé.
                                 Veuillez saisir le code OTP :
                                 """;
 
@@ -109,7 +133,7 @@ public class MessageProcessingService {
 
                 case "ATTENTE_OTP_SOLDE" -> {
 
-                    if (otpService.validerOTP(client, message)) {
+                    if (otpService.validerOTP(client, message, simulation)) {
 
                         String solde = coreBankingService.recupererSolde(client);
 
@@ -135,11 +159,13 @@ public class MessageProcessingService {
 
                     if (authService.verifierPin(client, message)) {
 
-                        String codeOtp = otpService.genererOTP(client);
+                        String codeOtp = otpService.genererOTP(client, simulation);
+                        if (simulation) codeSimulation = codeOtp;
 
-                        // À supprimer lorsque l'envoi SMS réel sera activé
-                        System.out.println(
-                                "DEBUG OTP MINI-RELEVE : " + codeOtp);
+                        if (!simulation && !notificationService.envoyerCodeSecurite(telephone, codeOtp, canal, numeroTwilio)) {
+                            otpService.invaliderCodes(client);
+                            yield "Impossible d’envoyer le code de sécurité. Veuillez réessayer.";
+                        }
 
                         sessionService.changerEtat(
                                 session,
@@ -147,7 +173,7 @@ public class MessageProcessingService {
 
                         yield """
                                 PIN correct.
-                                Un code de sécurité vous a été envoyé par SMS.
+                                Un code de sécurité vous a été envoyé.
                                 Saisissez le code OTP pour afficher votre mini-relevé :
                                 """;
 
@@ -161,7 +187,7 @@ public class MessageProcessingService {
 
                 case "ATTENTE_OTP_RELEVE" -> {
 
-                    if (otpService.validerOTP(client, message)) {
+                    if (otpService.validerOTP(client, message, simulation)) {
 
                         String miniReleve = coreBankingService.recupererMiniReleve(client);
 
@@ -235,8 +261,9 @@ public class MessageProcessingService {
                     } else {
                         yield """
                                 Numéro invalide.
-                                Veuillez saisir un numéro à 10 chiffres.
-                                Exemple : 0700000000
+                                Veuillez saisir un numéro valide.
+                                Exemple local : 0700000000
+                                Exemple international : +2250700000000
                                 """;
                     }
                 }
@@ -279,11 +306,13 @@ public class MessageProcessingService {
 
                     if (authService.verifierPin(client, message)) {
 
-                        String codeOtp = otpService.genererOTP(client);
+                        String codeOtp = otpService.genererOTP(client, simulation);
+                        if (simulation) codeSimulation = codeOtp;
 
-                        // À supprimer lorsque l'envoi SMS réel sera activé
-                        System.out.println(
-                                "DEBUG OTP TRANSFERT : " + codeOtp);
+                        if (!simulation && !notificationService.envoyerCodeSecurite(telephone, codeOtp, canal, numeroTwilio)) {
+                            otpService.invaliderCodes(client);
+                            yield "Impossible d’envoyer le code de sécurité. Veuillez réessayer.";
+                        }
 
                         sessionService.changerEtat(
                                 session,
@@ -308,15 +337,12 @@ public class MessageProcessingService {
                  */
                 case "ATTENTE_OTP_TRANSFERT" -> {
 
-                    if (otpService.validerOTP(client, message)) {
+                    if (otpService.validerOTP(client, message, simulation)) {
 
                         Double montant = session.getMontantTemporaire();
                         String destinataire = session.getDestinataireTemporaire();
 
-                        coreBankingService.effectuerTransfert(
-                                client,
-                                destinataire,
-                                montant);
+                        if (!simulation) coreBankingService.effectuerTransfert(client, destinataire, montant);
 
                         reinitialiserOperation(session);
                         sessionService.changerEtat(session, "ACCUEIL");
@@ -353,12 +379,13 @@ public class MessageProcessingService {
             };
         }
 
-        notificationService.envoyerReponse(telephone, response);
+        notificationService.envoyerReponse(
+                telephone,
+                response,
+                canal, numeroTwilio);
+        return new Resultat(response, codeSimulation);
     }
 
-    /*
-     * Traitement du choix effectué dans le menu principal
-     */
     private String traiterMenuAccueil(
             Session session,
             String choix) {

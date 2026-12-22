@@ -25,6 +25,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         return User.builder()
                 .username(admin.getLogin())
                 .password(admin.getMotDePasse())
+                .disabled(admin.getStatut() != null && !"ACTIF".equalsIgnoreCase(admin.getStatut()))
                 .roles(admin.getRole())
                 .build();
     }

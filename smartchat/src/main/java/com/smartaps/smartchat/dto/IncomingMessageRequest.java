@@ -1,20 +1,34 @@
 package com.smartaps.smartchat.dto;
 
-import lombok.*;
+import com.smartaps.smartchat.domain.Canal;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class IncomingMessageRequest {
 
-    // Le numéro de téléphone de l'expéditeur (ex: +2250700000000) [2]
     private String telephone;
-
-    // Le texte du message (ex: "SOLDE" ou "2") [2]
     private String contenu;
+    private Canal canal;
 
-    // Le canal utilisé (SMS ou WHATSAPP) [2]
-    private String canal;
+    public String getTelephone() {
+        return telephone;
+    }
+
+    public void setTelephone(String telephone) {
+        this.telephone = telephone;
+    }
+
+    public String getContenu() {
+        return contenu;
+    }
+
+    public void setContenu(String contenu) {
+        this.contenu = contenu;
+    }
+
+    public Canal getCanal() {
+        return canal;
+    }
+
+    public void setCanal(Canal canal) {
+        this.canal = canal;
+    }
 }

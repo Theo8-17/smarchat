@@ -2,6 +2,7 @@ package com.smartaps.smartchat.web;
 
 import com.smartaps.smartchat.domain.AccountCredentials;
 import com.smartaps.smartchat.service.JwtService;
+import com.smartaps.smartchat.repository.AdminRepository;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -16,10 +17,12 @@ public class LoginController {
 
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final AdminRepository admins;
 
-    public LoginController(JwtService jwtService, AuthenticationManager authenticationManager) {
+    public LoginController(JwtService jwtService, AuthenticationManager authenticationManager, AdminRepository admins) {
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
+        this.admins = admins;
     }
 
     @PostMapping("/login")
@@ -31,7 +34,8 @@ public class LoginController {
         Authentication auth = authenticationManager.authenticate(creds);
 
         // Génération du jeton JWT
-        String jwts = jwtService.getToken(auth.getName());
+        var admin = admins.findByLogin(auth.getName()).orElseThrow();
+        String jwts = jwtService.getToken(auth.getName(), admin.getAuthVersion() == null ? 0L : admin.getAuthVersion());
 
         // Envoi du jeton dans le header de réponse
         return ResponseEntity.ok()

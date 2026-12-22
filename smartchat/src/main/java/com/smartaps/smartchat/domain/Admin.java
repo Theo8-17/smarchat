@@ -25,6 +25,9 @@ public class Admin {
     private String motDePasse;
 
     @Builder.Default
+    private Long authVersion = 0L;
+
+    @Builder.Default
     private String role = "ADMIN";
 
     @Builder.Default

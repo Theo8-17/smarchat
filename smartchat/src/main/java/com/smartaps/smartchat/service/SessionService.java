@@ -23,8 +23,12 @@ public class SessionService {
      * ou si la session actuelle est expirée.
      */
     public Session obtenirSession(Client client) {
+        return obtenirSession(client, false);
+    }
+
+    public Session obtenirSession(Client client, boolean simulation) {
         // 1. Chercher une session marquée comme active en base [2]
-        Optional<Session> sessionOpt = sessionRepository.findByClientAndActiveTrue(client);
+        Optional<Session> sessionOpt = sessionRepository.findActiveForChannel(client, simulation);
 
         if (sessionOpt.isPresent()) {
             Session session = sessionOpt.get();
@@ -49,6 +53,7 @@ public class SessionService {
                     Session.builder()
                             .client(client)
                             .active(true)
+                            .simulation(simulation)
                             .etatCourant("ACCUEIL") // État initial du scénario [3]
                             .dateCreation(maintenant)
                             .dateExpiration(expiration)

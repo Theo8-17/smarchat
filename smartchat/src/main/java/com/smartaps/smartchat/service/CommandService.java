@@ -15,7 +15,17 @@ public class CommandService {
     }
 
     public boolean estUnNumeroValide(String texte) {
-        // Validation simple : doit contenir exactement 10 chiffres
-        return texte != null && texte.matches("^\\d{10}$");
+
+        if (texte == null) {
+            return false;
+        }
+
+        String numero = texte
+                .trim()
+                .replace(" ", "")
+                .replace("-", "");
+
+        return numero.matches("^\\+?\\d{10,15}$");
     }
+
 }

@@ -30,6 +30,13 @@ public class Client {
 
     private String pin;
 
+    private String paysIso;
+    private String codePostal;
+    private Boolean smsBienvenueAutorise;
+    private String twilioContactStatut;
+    private String welcomeSmsStatut;
+    private String welcomeSmsSid;
+
     @Builder.Default
     private Boolean serviceActif = true;
 

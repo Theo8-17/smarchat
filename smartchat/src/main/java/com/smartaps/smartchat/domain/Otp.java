@@ -26,6 +26,9 @@ public class Otp {
     @Builder.Default
     private Boolean utilise = false;
 
+    @Builder.Default
+    private Boolean simulation = false;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_client", nullable = false)
     private Client client;

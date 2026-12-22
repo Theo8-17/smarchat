@@ -1,0 +1,8 @@
+on_http_request:
+  - name: Autoriser uniquement le webhook Twilio
+    expressions:
+      - "req.url.path != '/api/twilio/webhook' || req.method != 'POST'"
+    actions:
+      - type: deny
+        config:
+          status_code: 403
